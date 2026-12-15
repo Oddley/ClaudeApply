@@ -1,0 +1,18 @@
+/* Cover letter look. Page size and margins come from config.toml. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12pt;
+  line-height: 1.55;
+  color: #111;
+}
+
+.name          { font-family: Georgia, "Times New Roman", serif; font-size: 22pt; font-weight: bold; margin-bottom: 2pt; }
+.candidate-for { font-size: 12pt; margin-bottom: 2pt; }
+.contact       { font-size: 10.5pt; color: #333; margin-bottom: 24pt; }
+
+p        { margin-bottom: 14pt; }
+.closing { margin-top: 24pt; }
+.sign-name { margin-top: 6pt; }

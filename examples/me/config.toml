@@ -1,0 +1,77 @@
+# ClaudeApply preferences. Every key is optional unless marked REQUIRED;
+# the value shown is the default. Paths are relative to this me/ folder.
+# See docs/adrs/0002-taste-is-configuration.md for why these are settings.
+
+[user]
+name = "Alex Rivera"                 # REQUIRED
+file_prefix = "Rivera"               # default: last word of name; used in output filenames
+
+# ---------------------------------------------------------------- resume
+[resume]
+max_pages = 1                        # 0 = no limit
+margin = "0.6in 0.7in"               # CSS margin shorthand
+theme = "theme/resume.css"
+
+# One entry per base resume. Claude picks a variant per job using use_when.
+[[resume.variants]]                  # REQUIRED: at least one
+name = "engineer"
+file = "resumes/engineer.html"
+use_when = "Individual-contributor data or backend engineering roles."
+
+[[resume.variants]]
+name = "lead"
+file = "resumes/lead.html"
+use_when = "Roles where leading people or a team is the main job: Lead, Manager, Head of."
+
+# ---------------------------------------------------------- cover letter
+[cover_letter]
+required = true                      # every application gets one unless build is told --no-cover
+max_pages = 1                        # 0 = no limit
+margin = "0.85in"
+theme = "theme/cover_letter.css"
+template = "templates/cover_letter.html"
+
+# ---------------------------------------------------------------- output
+[output]
+layout = "merged"                    # merged | separate. Default only; set per application in the intake file
+merged_order = ["cover_letter", "resume"]
+filename = "{prefix}_{company}_{role}"   # placeholders: {prefix} {company} {role}
+
+# ---------------------------------------------------------------- render
+[render]
+page_size = "A4"                     # default "Letter". Any CSS page size: A4, Letter, Legal...
+min_zoom = 0.85                      # build shrinks content down to this to meet max_pages, then fails
+browser = ""                         # optional explicit path to Chrome/Edge/Chromium or wkhtmltopdf
+
+[render.keep_together]
+enabled = true                       # stop elements with this class splitting across pages, and fail if they do
+class = "keep-together"
+
+# -------------------------------------------------------------- location
+# Read by Claude during intake. Free text is fine; no country is assumed.
+[location]
+home = "Lisbon, Portugal"
+work_authorization = ["European Union"]
+remote = "Remote from Portugal; working hours overlapping UTC-1 to UTC+3."
+onsite_ok = ["Lisbon metro area"]
+relocate = false
+flag_when = "Onsite or hybrid outside the Lisbon area, or remote limited to countries where I can't work."
+
+# ----------------------------------------------------------------- fetch
+[fetch]
+# Fetch methods Claude may use, cheapest first: api, jsonld (scripts), browser (Claude drives
+# a browser), paste (the user pastes). Remove any you don't want used.
+allow = ["api", "jsonld", "browser", "paste"]
+
+# --------------------------------------------------------------- writing
+[writing]
+forbid_em_dash = true                # flag every em dash in cover-letter prose
+use_default_flags = true             # the built-in AI-tell word and phrase list
+allow = []                           # default flags to switch off, e.g. ["excited"]
+extra_words = []                     # e.g. ["synergy", { term = "rockstar", hint = "Cut it." }]
+extra_phrases = []
+distinct_closers = true              # closing sentences must differ across recent letters
+
+# ---------------------------------------------------------------- intake
+[intake]
+batch_questions = true               # with several JDs queued, ask all questions in one message

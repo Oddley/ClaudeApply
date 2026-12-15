@@ -1,0 +1,3 @@
+[submodule "docs/adrs/pug"]
+	path = docs/adrs/pug
+	url = https://github.com/PunchUpGames/PunchUpADRs

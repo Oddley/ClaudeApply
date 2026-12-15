@@ -1,0 +1,28 @@
+/* Resume look. Page size, margins, and fit-to-page zoom are added at render
+   time from config.toml; this file is only the visual style. The setup skill
+   can regenerate it from your own sample resumes. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.4;
+  color: #111;
+}
+
+.header-name  { font-family: Georgia, "Times New Roman", serif; font-size: 28pt; line-height: 1.1; }
+.header-title { font-family: Georgia, "Times New Roman", serif; font-size: 16pt; line-height: 1.2; margin-bottom: 6pt; }
+.contact      { font-size: 10pt; color: #222; margin-bottom: 6pt; }
+.summary      { font-size: 10.5pt; line-height: 1.5; }
+
+hr { border: none; border-top: 1px solid #888; margin: 12pt 0; }
+
+.job          { margin-bottom: 12pt; }
+.job-header   { line-height: 1.35; }
+
+ul { margin: 4pt 0 0 0; padding-left: 16pt; }
+li { margin-bottom: 3pt; font-size: 10.5pt; }
+
+.skills-header { font-weight: bold; margin-bottom: 4pt; }
+.skills-list   { margin: 0; }
