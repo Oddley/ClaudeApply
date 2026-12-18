@@ -1,0 +1,46 @@
+# Sample preferences: the ClaudeApply author's own taste. A format reference only.
+# Every key and its default is documented in docs/config-reference.toml; this file
+# sets only what this person chose, plus required keys.
+
+[user]
+name = "Branden Conley"
+
+[resume]
+max_pages = 1
+margin = "0.6in 0.7in"
+theme = "theme/resume.css"
+
+[[resume.variants]]
+name = "engineer"
+file = "resumes/engineer.html"
+use_when = "Senior IC, platform, CI/CD, or technical product roles."
+
+[[resume.variants]]
+name = "manager"
+file = "resumes/manager.html"
+use_when = "Roles where leading engineers or managers is the main job: Engineering Manager, Director, Head of Engineering."
+
+[cover_letter]
+required = true
+max_pages = 1
+margin = "0.85in"
+theme = "theme/cover_letter.css"
+template = "templates/cover_letter.html"
+
+[output]
+layout = "merged"
+
+[render]
+page_size = "Letter"
+
+[location]
+home = "Greater Seattle area, Washington, USA"
+work_authorization = ["United States"]
+remote = "Remote anywhere in the US."
+onsite_ok = ["Seattle metro area, hybrid"]
+relocate = false
+flag_when = "Onsite or hybrid outside the Seattle area, or remote limited to regions outside the US."
+
+[writing]
+forbid_em_dash = true
+use_default_flags = true

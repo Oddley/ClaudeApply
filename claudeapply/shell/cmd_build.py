@@ -2,7 +2,9 @@
 
 import tempfile
 from pathlib import Path
+from urllib.parse import unquote
 
+from claudeapply.core.assets import local_references, with_base_href
 from claudeapply.core.layout import keep_together_blocks, output_plan, split_blocks, trailing_blank_pages, zoom_steps
 from claudeapply.core.page_spec import inject_css
 from claudeapply.shell import pdf
@@ -52,7 +54,7 @@ def run(args):
 def _fit(renderer, cfg, kind, source, theme, max_pages, margin, tmp):
     if not source.exists():
         fail(f"{kind} draft not found: {source}")
-    markup = _with_theme(source.read_text(encoding="utf-8"), theme)
+    markup = _with_assets(_with_theme(source.read_text(encoding="utf-8"), theme), kind)
     blocks = keep_together_blocks(markup, cfg.render.keep_together_class)
     out = tmp / f"{kind}.pdf"
     for zoom in zoom_steps(cfg.render.min_zoom):
@@ -83,3 +85,14 @@ def _with_theme(markup, theme_path):
     if not theme_path.exists():
         fail(f"Theme CSS not found: {theme_path}")
     return inject_css(markup, theme_path.read_text(encoding="utf-8"))
+
+
+def _with_assets(markup, kind):
+    """Relative image, font, and CSS references resolve against me/ (D5), so a draft copied from
+    resumes/ to drafts/ keeps working. A missing file fails here, not as a silent blank in the PDF."""
+    me = me_dir()
+    missing = [ref for ref in local_references(markup) if not (me / unquote(ref)).is_file()]
+    if missing:
+        fail(f"{kind} references file(s) not found under {me}: {', '.join(missing)}. "
+             "Paths are relative to your me/ folder; add the file there or fix the path.")
+    return with_base_href(markup, me.as_uri() + "/")

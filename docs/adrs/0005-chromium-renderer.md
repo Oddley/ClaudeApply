@@ -33,7 +33,7 @@ Almost every desktop already has a Chromium-family browser: Edge ships with Wind
 ## Validation
 
 - Grep `claudeapply/` for a renderer executable name outside `shell/render.py`; there should be none.
-- A theme or CSS change is checked by rendering `examples/me/` with `python -m claudeapply build` and confirming the page counts it prints.
+- A theme or CSS change is checked by rendering `examples/sample/` with `python -m claudeapply build` (copy it to a temporary folder and point `CLAUDEAPPLY_HOME` at the copy) and confirming the page counts it prints. `tests/integration/test_build_golden_path.py` does this automatically.
 
 ## See Also
 

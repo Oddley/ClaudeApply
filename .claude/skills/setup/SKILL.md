@@ -19,15 +19,19 @@ Run `<python> -m claudeapply check-env`. Most machines already have Chrome or Ed
 
 ## 3. Where personal data lives
 
-Explain: everything personal goes in a `me/` folder that this repo never commits. Ask if they want it at `./me` (default) or somewhere else, e.g. a private git repo for backup. If somewhere else, they set `CLAUDEAPPLY_HOME` to that path; give them the command for their shell to set it permanently.
+Explain: everything personal goes in a `me/` folder that this repo never commits. Because git ignores it, git won't back it up either, and `git clean -x` would delete it, so they should keep a backup (README, "Backing up your folder"). Ask if they want it at `./me` (default; they can still `git init` inside it later) or somewhere else, e.g. a private git repo or a synced drive.
 
-Copy `examples/me/` there as a starting point, then delete the copied `drafts/` and `output/` contents (they belong to the fictional example user).
+If somewhere else, save the absolute path in the `env` block of `.claude/settings.local.json` (`{"env": {"CLAUDEAPPLY_HOME": "<path>"}}`), merging with anything already in that file. It is per-user and git-ignored (PUG ADR-0013), and Claude Code applies it to every later session, so the user never sets the variable by hand. It takes effect from the next session; until then, prefix each `claudeapply` command in this one with the variable. Mention that running `python -m claudeapply` themselves outside Claude Code needs the variable set in their shell too. Never suggest adding the folder as a git submodule: it would show as a change in this repo's checkout.
+
+Create the folder with `resumes/`, `templates/`, `theme/`, and `drafts/`, and copy `docs/config-reference.toml` to `config.toml` in it. Everything else in `me/` comes from the user's own material in the stages below.
+
+`examples/sample/` shows what a finished folder looks like. Read it only for file shapes and HTML class names; never copy its files, and never put its content (it is the author's own profile) into the user's.
 
 ## 4. Profile and base resumes
 
 Ask for whatever they have: existing resumes (PDF, DOCX, text), a LinkedIn profile export or paste, a portfolio, notes. Read it all, then interview to fill `me/profile.md`: roles with dates, concrete accomplishments with numbers, skills split into deep, working, and **not claimed** (things never to imply), and the kinds of roles they're targeting.
 
-Ask how many base resume variants they want (most people need 1–3, e.g. IC vs. lead). For each, write `me/resumes/<name>.html` using the class names in `examples/me/resumes/engineer.html` and `keep-together` on each job entry, and add a `[[resume.variants]]` entry with a clear `use_when`. Replace the example user's name and contact details everywhere in `me/`, including `templates/cover_letter.html`.
+Ask how many base resume variants they want (most people need 1–3, e.g. IC vs. lead). For each, write `me/resumes/<name>.html` using the class names in `examples/sample/resumes/engineer.html` and `keep-together` on each job entry, and add a `[[resume.variants]]` entry with a clear `use_when` (replace the reference's placeholder variants). Write `me/templates/cover_letter.html` with the same shape as the sample's (`[JOB TITLE]` and `[BODY]` placeholders) and the user's own name and contact details, and set `[user] name`.
 
 ## 5. The look
 
@@ -36,7 +40,7 @@ Offer two paths:
 - **From their samples.** If they gave a resume they like the look of (PDF is best), study it: fonts or close web-safe stand-ins, sizes, weights, colours, spacing, rules, header layout, bullet style. Write `me/theme/resume.css` to match, adjusting the HTML structure if their layout needs it. Do the same for `me/theme/cover_letter.css`.
 - **Design together.** Ask what they want it to feel like (conservative, modern, dense, airy, one or two columns), propose a theme, and iterate.
 
-Either way, check each iteration by building a real PDF and reading it back:
+Either way, write both CSS files fresh; `examples/sample/theme/` shows which classes need styling, not a look to reuse. Check each iteration by building a real PDF and reading it back:
 `<python> -m claudeapply build --resume me/resumes/<name>.html --no-cover --company Preview --role Theme`
 Show the result, adjust, repeat until they're happy. Page size, margins, and fitting come from config, not the CSS.
 

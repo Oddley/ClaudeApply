@@ -1,10 +1,11 @@
-# ClaudeApply preferences. Every key is optional unless marked REQUIRED;
-# the value shown is the default. Paths are relative to this me/ folder.
-# See docs/adrs/0002-taste-is-configuration.md for why these are settings.
+# ClaudeApply config reference: every key, with its default. Setup copies this
+# file to me/config.toml; edit the copy, never this file. Every key is optional
+# unless marked REQUIRED; the value shown is the default. Paths are relative to
+# the me/ folder. See docs/adrs/0002-taste-is-configuration.md for why these are settings.
 
 [user]
-name = "Alex Rivera"                 # REQUIRED
-file_prefix = "Rivera"               # default: last word of name; used in output filenames
+name = "Your Name"                   # REQUIRED
+# file_prefix = "Name"               # default: last word of name; used in output filenames
 
 # ---------------------------------------------------------------- resume
 [resume]
@@ -16,7 +17,7 @@ theme = "theme/resume.css"
 [[resume.variants]]                  # REQUIRED: at least one
 name = "engineer"
 file = "resumes/engineer.html"
-use_when = "Individual-contributor data or backend engineering roles."
+use_when = "Individual-contributor roles."
 
 [[resume.variants]]
 name = "lead"
@@ -39,7 +40,7 @@ filename = "{prefix}_{company}_{role}"   # placeholders: {prefix} {company} {rol
 
 # ---------------------------------------------------------------- render
 [render]
-page_size = "A4"                     # default "Letter". Any CSS page size: A4, Letter, Legal...
+page_size = "Letter"                 # any CSS page size: Letter, A4, Legal...
 min_zoom = 0.85                      # build shrinks content down to this to meet max_pages, then fails
 browser = ""                         # optional explicit path to Chrome/Edge/Chromium or wkhtmltopdf
 
@@ -50,12 +51,12 @@ class = "keep-together"
 # -------------------------------------------------------------- location
 # Read by Claude during intake. Free text is fine; no country is assumed.
 [location]
-home = "Lisbon, Portugal"
-work_authorization = ["European Union"]
-remote = "Remote from Portugal; working hours overlapping UTC-1 to UTC+3."
-onsite_ok = ["Lisbon metro area"]
+home = ""                            # e.g. "Lisbon, Portugal"
+work_authorization = []              # e.g. ["European Union"]
+remote = ""                          # e.g. "Remote from Portugal; hours overlapping UTC-1 to UTC+3."
+onsite_ok = []                       # e.g. ["Lisbon metro area"]
 relocate = false
-flag_when = "Onsite or hybrid outside the Lisbon area, or remote limited to countries where I can't work."
+flag_when = ""                       # e.g. "Onsite or hybrid outside my metro area."
 
 # ----------------------------------------------------------------- fetch
 [fetch]

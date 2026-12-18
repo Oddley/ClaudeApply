@@ -23,6 +23,9 @@ def run(args):
     letter = Path(args.letter)
     if not letter.exists():
         fail(f"Letter not found: {letter}")
+    for other in args.others or ():
+        if not Path(other).exists():
+            fail(f"--others file not found: {other}")
     text = html_to_text(letter.read_text(encoding="utf-8"))
     problems = 0
 

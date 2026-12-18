@@ -6,6 +6,7 @@ ClaudeApply turns a job description into a tailored resume and cover letter, dra
 
 - The user's folder is `./me`, or `$CLAUDEAPPLY_HOME` if set; `me/` in any doc means that folder. If it has no `config.toml`, run the `setup` skill before anything else.
 - When the user posts a job description or a job URL, follow [docs/process.md](docs/process.md). No further prompting needed.
+- `examples/sample/` is the author's own profile, a format reference only: never copy it into `me/` and never use its content in a user's application.
 
 ## Changing the tool (code, tests, docs, plans)
 

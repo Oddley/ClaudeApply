@@ -44,6 +44,16 @@ def load_config():
         fail(f"me/config.toml: {err}")
 
 
+def read_sample_name() -> str:
+    """[user] name from the repo's format-reference sample, or "" if the sample is absent or unreadable."""
+    try:
+        with open(REPO_ROOT / "examples" / "sample" / "config.toml", "rb") as fh:
+            name = tomllib.load(fh).get("user", {}).get("name", "")
+    except (OSError, ValueError):
+        return ""
+    return name if isinstance(name, str) else ""
+
+
 def load_registry():
     path = me_dir() / "ats_registry.json"
     try:

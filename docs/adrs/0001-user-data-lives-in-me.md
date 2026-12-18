@@ -4,6 +4,7 @@
 **Date:** 2026-12-15
 **Deciders:** Branden, Claude
 **Applies to:** Always
+**Amended:** 2026-12-16 (the shipped example became a real, abbreviated sample; see Amendment); 2026-12-18 (backup and relocation consequence)
 
 ## Context
 
@@ -13,11 +14,11 @@ The tool is now public and meant for any user. A user's data is the most valuabl
 
 ## Decision
 
-**Everything about a specific user lives in one folder, `me/`, which is git-ignored by this repository.** The engine (code, process docs, skills, examples) holds nothing about any real person.
+**Everything about a specific user lives in one folder, `me/`, which is git-ignored by this repository.** The engine (code, process docs, skills) holds nothing about any real person; the one deliberate exception is the sample below.
 
 - `me/` holds the profile, base resumes, theme CSS, cover letter template, `config.toml`, the fetch-method registry, drafts, and rendered output.
 - The location is `./me` by default and can be moved with the `CLAUDEAPPLY_HOME` environment variable, so a user can keep `me/` in its own private repository.
-- `examples/me/` ships a complete, fictional user. It is the reference for every file's shape and the starting point for setup.
+- `examples/sample/` is the author's deliberately published, abbreviated profile, with fake contact details. It is a format reference only: setup never copies it into `me/`, and its content is never used in another user's application. Defaults live in `docs/config-reference.toml`, which setup copies instead.
 - Engine code reads user-specific values (name for filenames, page limits, writing rules) from `me/config.toml`, never from constants.
 
 ## Reasons
@@ -28,15 +29,21 @@ The tool is now public and meant for any user. A user's data is the most valuabl
 
 ## Consequences
 
-- Never commit anything under `me/`. Never copy a user's real data into `examples/`, tests, or docs, even as an illustration.
-- New features that need per-user data add a key to `config.toml` or a file under `me/`, documented in `examples/me/`.
+- Never commit anything under `me/`. Never copy a user's real data into `examples/`, tests, or docs, even as an illustration. The sample's content was chosen line by line by its own author; nothing else goes there.
+- New features that need per-user data add a key to `config.toml` or a file under `me/`, documented in `docs/config-reference.toml`.
 - Credentials, if a future feature needs them, live under `me/` or the user's home directory, never in the repo.
+- Backing up `me/` is the user's job, and the tool only has to stay out of the way. A separate repo inside `./me`, or one elsewhere named by `CLAUDEAPPLY_HOME`, both work unchanged. A git submodule does not, because it would put the user's folder into this repo's tracked files. Setup saves a non-default location in `.claude/settings.local.json`'s `env` block so users never edit shell profiles.
 
 ## Validation
 
 - `git ls-files me/` returns nothing.
-- Grep a diff to engine files for a real person's name, email address, phone number, street or city, or an ID that looks like a spreadsheet, account, or API key. Example (bash): `git diff --cached -- . ':!examples' | grep -nEi '@[a-z0-9-]+\.[a-z]{2,}|[0-9]{3}[-. ][0-9]{3}[-. ][0-9]{4}'`.
-- For a new user-facing option: is there a matching entry in `examples/me/config.toml`?
+- Grep a diff to engine files for a real person's name, email address, phone number, street or city, or an ID that looks like a spreadsheet, account, or API key. Example (bash): `git diff --cached -- . ':!examples/sample' | grep -nEi '@[a-z0-9-]+\.[a-z]{2,}|[0-9]{3}[-. ][0-9]{3}[-. ][0-9]{4}'`.
+- For a new user-facing option: is there a matching entry in `docs/config-reference.toml`?
+- Does anything outside `examples/sample/` (setup skill, process docs, code) copy from the sample or reuse its content? It should only point to it for file shapes.
+
+## Amendment (2026-12-16)
+
+The original decision shipped a fictional user, `examples/me/`, that served as both the format reference and setup's starting point. It is replaced by `examples/sample/`, the author's real, abbreviated profile: a real profile cannot drift from the tool's "never fabricate" rule, and the author's public profiles already carry the same facts. Contact details are obvious fakes; the LinkedIn URL is real, by the author's choice. The folder is named `sample`, not `me`, so a sample and a user's data cannot be confused, and setup no longer copies it. Defaults moved to `docs/config-reference.toml` (ClaudeApply ADR-0002).
 
 ## See Also
 

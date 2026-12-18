@@ -2,7 +2,7 @@
 
 Terms are matched as whole words, with common suffixes (delve -> delved, delving).
 Each hint is the fix direction Claude applies when rewriting. Users add to or
-remove from these lists in me/config.toml [writing]; see examples/me/config.toml.
+remove from these lists in me/config.toml [writing]; see docs/config-reference.toml.
 """
 
 DEFAULT_WORDS = (
@@ -39,7 +39,7 @@ DEFAULT_PHRASES = (
     ("It is important to note", "Cut the preamble; make the point."),
     ("exactly the kind of", "Rewrite the closer with a specific, concrete reason."),
     ("I would welcome the chance to", "Say it more directly."),
-    ("I look forward to discussing", "Rewrite; this line ends half of all AI cover letters."),
+    ("I look forward to discussing", "Close with a specific, concrete reason instead of a stock sign-off."),
     ("proven track record", "Name the actual record."),
     ("I am passionate about", "Cut the enthusiasm; let the content carry it."),
     ("I am excited to", "Cut the enthusiasm; let the content carry it."),

@@ -13,7 +13,7 @@ The original tool encoded its author's preferences as rules: resumes are one pag
 
 **Any choice a reasonable user could make differently is a setting in `me/config.toml`, not a rule in code or in `docs/process.md`.**
 
-- `examples/me/config.toml` is the documented default and the only place defaults are written down.
+- `docs/config-reference.toml` is the documented default and the only place defaults are written down. Setup copies it into a new `me/`.
 - Settings that vary per application, not per user (merged vs. separate PDFs), are config defaults that the intake file or a CLI flag overrides.
 - Judgment-shaped preferences (location acceptability, tone) are stated in config as structured hints plus free text, for Claude to apply. Mechanical preferences (page limits, banned words, filename pattern) are applied by scripts.
 - The config is parsed once, at the shell boundary, into frozen Core types (PUG ADR-0006). Core functions receive those types, never the raw TOML.
@@ -26,13 +26,13 @@ The original tool encoded its author's preferences as rules: resumes are one pag
 ## Consequences
 
 - When a process step says "the user prefers," it must cite a config key.
-- A new preference ships with its default in `examples/me/config.toml` and its parser in `claudeapply/core/config.py`, with tests.
+- A new preference ships with its default in `docs/config-reference.toml` and its parser in `claudeapply/core/config.py`, with tests.
 - "Unlimited" or "off" is a value the parser produces (a very large page limit, an empty rule list), not a `None` that callers branch on (PUG ADR-0009).
 
 ## Validation
 
 - Grep `docs/process.md` and `.claude/skills/` for hard numbers or absolute rules ("one page," "always," "never") about output shape or writing style; each should point to a config key instead.
-- For a new config key: is it in `examples/me/config.toml` with a comment, parsed in `core/config.py`, and covered by a test in `tests/test_config.py`?
+- For a new config key: is it in `docs/config-reference.toml` with a comment, parsed in `core/config.py`, and covered by a test in `tests/core/test_config.py`?
 - In Python, an `if cfg.get(...) is None` check outside `core/config.py` means a raw value escaped the parser.
 
 ## See Also

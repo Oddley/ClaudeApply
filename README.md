@@ -1,16 +1,22 @@
 # ClaudeApply
 
+[![Tests](https://github.com/Oddley/ClaudeApply/actions/workflows/tests.yml/badge.svg)](https://github.com/Oddley/ClaudeApply/actions/workflows/tests.yml)
+
 Tailored resumes and cover letters, built with [Claude Code](https://claude.com/claude-code) from a profile of your experience that grows with every application.
 
 Post a job URL. Claude fetches the posting, checks it against your location and preferences, picks the right base resume, works out what the job wants that your resume doesn't show yet, and asks you only what your profile can't answer. Then it drafts the resume and cover letter, checks the letter for tell-tale AI writing, and builds submission-ready PDFs that fit your page limits.
 
 Each answer you give goes into your profile, so the questions get fewer over time.
 
+![A resume built by ClaudeApply from the sample profile](docs/images/sample-resume.png)
+
+*Built from [`examples/sample/`](examples/sample/), the author's own abbreviated profile, which shows what each file in your folder looks like. It is a format reference only; setup never copies it into yours.*
+
 ## Quick start
 
 1. Clone with the ADR submodule:
    ```
-   git clone --recurse-submodules <this repo>
+   git clone --recurse-submodules https://github.com/Oddley/ClaudeApply.git
    ```
 2. Open the folder in Claude Code and say "set me up". The `setup` skill gets Python working, imports your existing resumes, designs the look from your samples or with you from scratch, and walks through your preferences.
 3. Post a job URL or paste a job description.
@@ -32,7 +38,7 @@ Claude Code also keeps local session transcripts under `~/.claude/projects/` (30
 
 ## Your content vs. your preferences
 
-Everything personal lives in one folder: `me/`, or wherever the `CLAUDEAPPLY_HOME` environment variable points (for example, a private git repo you back up). `examples/me/` is a complete fictional user to copy from.
+Everything personal lives in one folder: `me/`, or wherever the `CLAUDEAPPLY_HOME` environment variable points (see [Backing up your folder](#backing-up-your-folder)). [`examples/sample/`](examples/sample/) shows a filled-in folder, and [`docs/config-reference.toml`](docs/config-reference.toml) lists every preference with its default.
 
 **Content** is what you've done and what you send:
 
@@ -53,6 +59,15 @@ Everything personal lives in one folder: `me/`, or wherever the `CLAUDEAPPLY_HOM
 | Location | Where you live, where you can work, remote and onsite terms, what to flag |
 | Fetching | Which methods Claude may use to get a job posting (API, page data, your browser, paste) |
 | Writing | Em dash rule, the AI-tell word list, words to allow or add |
+
+### Backing up your folder
+
+`me/` is ignored by this repo's git, so updating ClaudeApply with `git pull` never touches it. That also means git won't save it for you, and **`git clean -x` deletes it** along with other ignored files. Keep a backup some other way. Any of these works:
+
+- **Make `me/` its own private repo.** Run `git init` inside `me/` and push it to a private remote. The ClaudeApply repo ignores the folder, nested `.git` and all.
+- **Keep the folder somewhere else,** such as a private repo, a synced drive, or anywhere outside this checkout, and point `CLAUDEAPPLY_HOME` at it. Setup can do this for you: it saves the path in `.claude/settings.local.json`, which Claude Code reads every session and git ignores. If you run `python -m claudeapply` yourself outside Claude Code, set the variable in your shell too.
+
+Don't add your folder as a git submodule. A submodule is recorded in ClaudeApply's own tracked files, so your checkout would always show changes, and your private repo's address would sit in a public project's config.
 
 ## Docs
 

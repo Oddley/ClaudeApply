@@ -2,10 +2,11 @@
 
 The shell loads TOML into a plain dict and calls parse_config once. Everything
 downstream receives these frozen types and may assume they are valid. Defaults
-here must match the documented defaults in examples/me/config.toml.
+here must match the documented defaults in docs/config-reference.toml.
 """
 
 from dataclasses import dataclass
+from string import Formatter
 
 from claudeapply.core.writing_defaults import DEFAULT_PHRASES, DEFAULT_WORDS
 
@@ -13,6 +14,7 @@ UNLIMITED_PAGES = 1_000_000
 LAYOUTS = ("merged", "separate")
 DOC_KINDS = ("cover_letter", "resume")
 FETCH_METHODS = ("api", "jsonld", "browser", "paste")
+FILENAME_PLACEHOLDERS = ("prefix", "company", "role")
 
 
 class ConfigError(ValueError):
@@ -182,8 +184,20 @@ def _output(t):
     return OutputSettings(
         layout=_choice(t.get("layout", "merged"), LAYOUTS, "output.layout"),
         merged_order=tuple(order),
-        filename=_str(t, "filename", "output", "{prefix}_{company}_{role}"),
+        filename=_filename(_str(t, "filename", "output", "{prefix}_{company}_{role}")),
     )
+
+
+def _filename(pattern):
+    allowed = ", ".join("{" + p + "}" for p in FILENAME_PLACEHOLDERS)
+    try:
+        fields = [field for _, field, _, _ in Formatter().parse(pattern) if field is not None]
+    except ValueError as err:
+        raise ConfigError(f"output.filename has unbalanced braces ({err}); placeholders are {allowed}") from err
+    for field in fields:
+        if field not in FILENAME_PLACEHOLDERS:
+            raise ConfigError(f"output.filename uses unknown placeholder {{{field}}}; placeholders are {allowed}")
+    return pattern
 
 
 def _render(t):
@@ -213,7 +227,10 @@ def _fetch(t):
 
 def _writing(t):
     use_defaults = _bool(t, "use_default_flags", "writing", True)
-    allowed = {w.lower() for w in t.get("allow", [])}
+    allow = t.get("allow", [])
+    if not isinstance(allow, list) or not all(isinstance(w, str) for w in allow):
+        raise ConfigError("writing.allow must be a list of text, e.g. [\"excited\"]")
+    allowed = {w.lower() for w in allow}
     words = _flags(DEFAULT_WORDS if use_defaults else (), t.get("extra_words", []), allowed, "extra_words")
     phrases = _flags(DEFAULT_PHRASES if use_defaults else (), t.get("extra_phrases", []), allowed, "extra_phrases")
     return WritingRules(
@@ -236,3 +253,42 @@ def _flags(defaults, extras, allowed, key):
         else:
             raise ConfigError(f'writing.{key} entries must be text or {{term = "...", hint = "..."}}')
     return tuple(f for f in flags if f.term.lower() not in allowed)
+
+
+# Every key the parser reads. [location] and [intake] are read by Claude, not the parser, so any keys are fine.
+_KNOWN_KEYS = {
+    "user": {"name", "file_prefix"},
+    "resume": {"max_pages", "margin", "theme", "variants"},
+    "cover_letter": {"required", "max_pages", "margin", "theme", "template"},
+    "output": {"layout", "merged_order", "filename"},
+    "render": {"page_size", "min_zoom", "browser", "keep_together"},
+    "fetch": {"allow"},
+    "writing": {"use_default_flags", "forbid_em_dash", "distinct_closers", "allow", "extra_words", "extra_phrases"},
+}
+_FREE_TABLES = frozenset({"location", "intake"})
+_VARIANT_KEYS = {"name", "file", "use_when"}
+_KEEP_TOGETHER_KEYS = {"enabled", "class"}
+
+
+def unknown_config_keys(raw: dict) -> tuple:
+    """Dotted names of config keys the tool does not read (likely typos), in file order."""
+    unknown = []
+    for section, value in raw.items():
+        if section in _FREE_TABLES:
+            continue
+        if section not in _KNOWN_KEYS:
+            unknown.append(section)
+        elif isinstance(value, dict):
+            unknown += _unknown_in(section, value)
+    return tuple(unknown)
+
+
+def _unknown_in(section, table):
+    found = [f"{section}.{k}" for k in table if k not in _KNOWN_KEYS[section]]
+    if section == "resume" and isinstance(table.get("variants"), list):
+        for i, variant in enumerate(table["variants"]):
+            if isinstance(variant, dict):
+                found += [f"resume.variants[{i}].{k}" for k in variant if k not in _VARIANT_KEYS]
+    if section == "render" and isinstance(table.get("keep_together"), dict):
+        found += [f"render.keep_together.{k}" for k in table["keep_together"] if k not in _KEEP_TOGETHER_KEYS]
+    return found

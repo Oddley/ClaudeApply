@@ -7,7 +7,8 @@ printed NEXT line names the manual rung Claude should try; 1 error.
 import datetime
 from pathlib import Path
 
-from claudeapply.core.ats import detect, parse_api_payload, parse_jsonld_posting
+from claudeapply.core.ats import (detect, find_greenhouse_token, parse_api_payload, parse_jsonld_posting,
+                                   with_greenhouse_board)
 from claudeapply.core.fetch_ladder import plan_ladder, record_outcome
 from claudeapply.core.intake import intake_filename, intake_markdown
 from claudeapply.core.urls import clean_url, host_of
@@ -54,7 +55,7 @@ def run(args):
         if method not in _SCRIPTED:
             save_registry(registry)
             print(f"NEXT: {method}: {_MANUAL_INSTRUCTIONS[method]}.")
-            print(f"Then record it: python -m claudeapply fetch {url} --record {method} --ok|--failed")
+            print(f"Then record it: python -m claudeapply fetch \"{url}\" --record {method} --ok|--failed")
             return NEXT_STEP
         postings = _SCRIPTED[method](url, matches)
         registry = record_outcome(registry, host, method, ok=bool(postings), date=today)
@@ -71,6 +72,12 @@ def run(args):
 
 def _via_api(url, matches):
     for match in matches:
+        if not match.api_url:
+            # Greenhouse on the company's own domain: the board token is only in the page itself.
+            token = find_greenhouse_token(get_text(url))
+            if not token:
+                continue
+            match = with_greenhouse_board(match, token)
         postings = parse_api_payload(match, get_text(match.api_url))
         if postings:
             return postings

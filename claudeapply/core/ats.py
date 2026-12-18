@@ -11,7 +11,7 @@ Adding an ATS: one _Ats entry (pattern, api_url builder, parser) plus tests
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import parse_qs, urlsplit
 
 from claudeapply.core.text import html_to_text, unescape_then_text
@@ -43,7 +43,9 @@ class _Ats:
 
 def _greenhouse_match(host, path, query):
     if not host.endswith("greenhouse.io"):
-        return None
+        # A company's own domain embedding Greenhouse: the job id is in the URL, the board token is not.
+        job_id = query.get("gh_jid", [""])[0]
+        return ("", job_id, "") if job_id.isdigit() else None
     if "/embed/" in path:
         company, token = query.get("for", [""])[0], query.get("token", [""])[0]
         return (company, token, "") if company and token else None
@@ -52,8 +54,8 @@ def _greenhouse_match(host, path, query):
 
 
 def _greenhouse_parse(data, match):
-    return _posting(data.get("title"), data.get("company_name") or match.company,
-                    (data.get("location") or {}).get("name", ""), unescape_then_text(data.get("content", "")))
+    return _posting(data.get("title"), _name(data.get("company_name")) or match.company,
+                    _name(data.get("location")), unescape_then_text(_str(data.get("content"))))
 
 
 def _lever_match(host, path, query):
@@ -65,12 +67,12 @@ def _lever_match(host, path, query):
 
 
 def _lever_parse(data, match):
-    sections = [data.get("descriptionPlain", "")]
-    for item in data.get("lists", []):
-        sections += [item.get("text", ""), html_to_text(item.get("content", ""))]
-    sections.append(data.get("additionalPlain", ""))
-    return _posting(data.get("text"), match.company, (data.get("categories") or {}).get("location", ""),
-                    "\n".join(s.strip() for s in sections if s and s.strip()))
+    sections = [_str(data.get("descriptionPlain"))]
+    for item in _dicts(data.get("lists")):
+        sections += [_str(item.get("text")), html_to_text(_str(item.get("content")))]
+    sections.append(_str(data.get("additionalPlain")))
+    return _posting(data.get("text"), match.company, _name(_dict(data.get("categories")).get("location")),
+                    "\n".join(s.strip() for s in sections if s.strip()))
 
 
 def _ashby_match(host, path, query):
@@ -81,9 +83,9 @@ def _ashby_match(host, path, query):
 
 
 def _ashby_parse(data, match):
-    job = next((j for j in data.get("jobs", []) if j.get("id") == match.job_id), {})
-    text = job.get("descriptionPlain") or html_to_text(job.get("descriptionHtml", ""))
-    return _posting(job.get("title"), match.company, job.get("location", ""), text)
+    job = next((j for j in _dicts(data.get("jobs")) if j.get("id") == match.job_id), {})
+    text = _str(job.get("descriptionPlain")) or html_to_text(_str(job.get("descriptionHtml")))
+    return _posting(job.get("title"), match.company, _name(job.get("location")), text)
 
 
 def _smartrecruiters_match(host, path, query):
@@ -94,11 +96,11 @@ def _smartrecruiters_match(host, path, query):
 
 
 def _smartrecruiters_parse(data, match):
-    loc = data.get("location") or {}
-    place = ", ".join(p for p in (loc.get("city", ""), str(loc.get("country", "")).upper()) if p)
-    sections = ((data.get("jobAd") or {}).get("sections") or {}).values()
-    text = "\n".join(html_to_text(s.get("text", "")) for s in sections if isinstance(s, dict) and s.get("text"))
-    return _posting(data.get("name"), (data.get("company") or {}).get("name") or match.company,
+    loc = _dict(data.get("location"))
+    place = ", ".join(p for p in (_name(loc.get("city")), _name(loc.get("country")).upper()) if p)
+    sections = _dict(_dict(data.get("jobAd")).get("sections")).values()
+    text = "\n".join(html_to_text(_str(s.get("text"))) for s in sections if isinstance(s, dict) and s.get("text"))
+    return _posting(data.get("name"), _name(data.get("company")) or match.company,
                     "Remote" if loc.get("remote") and not place else place, text)
 
 
@@ -122,8 +124,27 @@ def detect(url: str) -> tuple:
         found = ats.match(host, parts.path, query)
         if found:
             company, job_id, api_host = found
-            matches.append(AtsMatch(ats.name, ats.api_url(company, job_id, api_host), company, job_id))
+            api_url = ats.api_url(company, job_id, api_host) if company else ""
+            matches.append(AtsMatch(ats.name, api_url, company, job_id))
     return tuple(matches)
+
+
+_GREENHOUSE_EMBED = re.compile(r"greenhouse\.io/embed/[\w/]*\?(?:[^\"'\s<>]*?[?&;])?for=([\w-]+)", re.I)
+_GREENHOUSE_BOARD = re.compile(r"job-boards\.greenhouse\.io/(?!embed\b)([\w-]+)", re.I)
+
+
+def find_greenhouse_token(markup: str) -> str:
+    """Board token from a company page that embeds Greenhouse, or "" if none is referenced."""
+    for pattern in (_GREENHOUSE_EMBED, _GREENHOUSE_BOARD):
+        found = pattern.search(markup or "")
+        if found:
+            return found.group(1)
+    return ""
+
+
+def with_greenhouse_board(match: AtsMatch, token: str) -> AtsMatch:
+    """Complete a company-domain Greenhouse match once its board token is known."""
+    return replace(match, company=token, api_url=_BY_NAME["greenhouse"].api_url(token, match.job_id, ""))
 
 
 def parse_api_payload(match: AtsMatch, body: str) -> tuple:
@@ -138,8 +159,8 @@ def parse_jsonld_posting(markup: str) -> tuple:
     for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', markup, re.S | re.I):
         for node in _nodes(_json(block)):
             if _is_jobposting(node):
-                return _posting(node.get("title"), (node.get("hiringOrganization") or {}).get("name", ""),
-                                _jsonld_location(node), html_to_text(node.get("description", "")))
+                return _posting(node.get("title"), _name(node.get("hiringOrganization")),
+                                _jsonld_location(node), html_to_text(_str(node.get("description"))))
     return ()
 
 
@@ -171,13 +192,38 @@ def _jsonld_location(node):
     places = places if isinstance(places, list) else [places]
     names = []
     for place in places:
-        addr = (place or {}).get("address") or {}
+        addr = place.get("address") if isinstance(place, dict) else place
         if isinstance(addr, dict):
-            country = addr.get("addressCountry", "")
-            country = country.get("name", "") if isinstance(country, dict) else country
-            parts = (addr.get("addressLocality", ""), addr.get("addressRegion", ""), country)
-            names.append(", ".join(p for p in parts if p))
+            parts = (addr.get("addressLocality"), addr.get("addressRegion"), addr.get("addressCountry"))
+            names.append(", ".join(p for p in map(_name, parts) if p))
+        else:
+            names.append(_name(addr))
     return "; ".join(n for n in names if n)
+
+
+def _str(value):
+    return value if isinstance(value, str) else ""
+
+
+def _dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _dicts(value):
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _name(value):
+    """Display text from a field that may be text, a number, an object with a name, or a list of those."""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    if isinstance(value, dict):
+        return _name(value.get("name"))
+    if isinstance(value, list):
+        return ", ".join(n for n in map(_name, value) if n)
+    return ""
 
 
 def _posting(title, company, location, text):

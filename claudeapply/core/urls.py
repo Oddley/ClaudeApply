@@ -29,13 +29,22 @@ def clean_url(url: str) -> str:
         query = [(k, v) for k, v in query if k == "jk"]
 
     kept = [(k, v) for k, v in query if not _is_tracking(k)]
-    return urlunsplit((parts.scheme.lower(), host, parts.path, urlencode(kept), ""))
+    return urlunsplit((parts.scheme.lower(), host, parts.path, urlencode(kept), _route_fragment(parts.fragment)))
 
 
 def host_of(url: str) -> str:
     netloc = urlsplit(url if "://" in url else "https://" + url).netloc.lower()
     host = netloc.split(":")[0]
     return host[4:] if host.startswith("www.") else host
+
+
+def _route_fragment(fragment):
+    """Single-page career sites put the job in the fragment (#/jobs/42, #!/jobs/42);
+    other fragments are in-page anchors and noise."""
+    for prefix in ("/", "!/"):
+        if fragment.startswith(prefix) and len(fragment) > len(prefix):
+            return fragment
+    return ""
 
 
 def _linkedin_job_id(path, query):
