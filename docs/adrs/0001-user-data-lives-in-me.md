@@ -4,7 +4,7 @@
 **Date:** 2026-12-15
 **Deciders:** Branden, Claude
 **Applies to:** Always
-**Amended:** 2026-12-16 (the shipped example became a real, abbreviated sample; see Amendment); 2026-12-18 (backup and relocation consequence)
+**Amended:** 2026-12-16 (the shipped example became a real, abbreviated sample; see Amendment); 2026-12-18 (backup and relocation consequence; outer private repo recommended)
 
 ## Context
 
@@ -32,7 +32,7 @@ The tool is now public and meant for any user. A user's data is the most valuabl
 - Never commit anything under `me/`. Never copy a user's real data into `examples/`, tests, or docs, even as an illustration. The sample's content was chosen line by line by its own author; nothing else goes there.
 - New features that need per-user data add a key to `config.toml` or a file under `me/`, documented in `docs/config-reference.toml`.
 - Credentials, if a future feature needs them, live under `me/` or the user's home directory, never in the repo.
-- Backing up `me/` is the user's job, and the tool only has to stay out of the way. A separate repo inside `./me`, or one elsewhere named by `CLAUDEAPPLY_HOME`, both work unchanged. A git submodule does not, because it would put the user's folder into this repo's tracked files. Setup saves a non-default location in `.claude/settings.local.json`'s `env` block so users never edit shell profiles.
+- Backing up `me/` is the user's job, and the tool only has to stay out of the way. The recommended layout is the user's own private repo holding `me/` with ClaudeApply as a submodule inside it; setup builds it and points `CLAUDEAPPLY_HOME` and `PYTHONPATH` there. A separate repo inside `./me`, or a folder elsewhere named by `CLAUDEAPPLY_HOME`, also work unchanged. The user's folder as a submodule *of this repo* does not, because it would put their private repo's address into this repo's tracked files. Setup saves a non-default location in `.claude/settings.local.json`'s `env` block so users never edit shell profiles.
 
 ## Validation
 

@@ -18,7 +18,7 @@ Each answer you give goes into your profile, so the questions get fewer over tim
    ```
    git clone --recurse-submodules https://github.com/Oddley/ClaudeApply.git
    ```
-2. Open the folder in Claude Code and say "set me up". The `setup` skill gets Python working, imports your existing resumes, designs the look from your samples or with you from scratch, and walks through your preferences.
+2. Open the folder in Claude Code and say "set me up". The `setup` skill gets Python working, offers to keep your data in a private repo of your own (see [Backing up your folder](#backing-up-your-folder)), imports your existing resumes, designs the look from your samples or with you from scratch, and walks through your preferences.
 3. Post a job URL or paste a job description.
 
 Requirements: Python 3.11+, `pypdf` (setup installs it), and Chrome, Edge, or Chromium for rendering (wkhtmltopdf works as a fallback).
@@ -62,12 +62,43 @@ Everything personal lives in one folder: `me/`, or wherever the `CLAUDEAPPLY_HOM
 
 ### Backing up your folder
 
-`me/` is ignored by this repo's git, so updating ClaudeApply with `git pull` never touches it. That also means git won't save it for you, and **`git clean -x` deletes it** along with other ignored files. Keep a backup some other way. Any of these works:
+`me/` is ignored by this repo's git, so updating ClaudeApply with `git pull` never touches it. That also means git won't save it for you, and **`git clean -x` deletes it** along with other ignored files. Keep a backup.
+
+**Recommended: a private repo with ClaudeApply inside it.** Your own private repo holds your folder and pins ClaudeApply as a git submodule:
+
+```
+my-job-search/         your private repo: open this folder in Claude Code
+  ClaudeApply/         this repo, as a submodule
+  me/                  your profile, resumes, theme, drafts
+  CLAUDE.md            points Claude at ClaudeApply/CLAUDE.md
+```
+
+Commit after each application and every draft, answer, and profile update is saved with history. A fresh machine needs only `git clone --recurse-submodules <your repo>`, then "set me up" to reconnect it. You choose when to take ClaudeApply updates:
+
+```
+git submodule update --remote ClaudeApply
+git submodule update --init --recursive
+git commit -am "Update ClaudeApply"
+```
+
+Setup offers to build this for you. It creates the outer repo next to your clone, moves nothing you've already written until you say so, and tells you when to switch to the new folder. To build it by hand instead:
+
+```
+mkdir my-job-search
+cd my-job-search
+git init
+git submodule add https://github.com/Oddley/ClaudeApply.git
+git submodule update --init --recursive
+```
+
+Then open `my-job-search` in Claude Code and say "read ClaudeApply/CLAUDE.md and set me up". Setup writes the outer `CLAUDE.md`, `.gitignore`, and the per-machine settings that point the tool at `my-job-search/me`.
+
+**Alternatives,** if you'd rather not have an outer repo:
 
 - **Make `me/` its own private repo.** Run `git init` inside `me/` and push it to a private remote. The ClaudeApply repo ignores the folder, nested `.git` and all.
-- **Keep the folder somewhere else,** such as a private repo, a synced drive, or anywhere outside this checkout, and point `CLAUDEAPPLY_HOME` at it. Setup can do this for you: it saves the path in `.claude/settings.local.json`, which Claude Code reads every session and git ignores. If you run `python -m claudeapply` yourself outside Claude Code, set the variable in your shell too.
+- **Keep the folder somewhere else,** such as a synced drive, and point `CLAUDEAPPLY_HOME` at it. Setup saves the path in `.claude/settings.local.json`, which Claude Code reads every session and git ignores. If you run `python -m claudeapply` yourself outside Claude Code, set the variable in your shell too.
 
-Don't add your folder as a git submodule. A submodule is recorded in ClaudeApply's own tracked files, so your checkout would always show changes, and your private repo's address would sit in a public project's config.
+Don't add your folder as a submodule *of ClaudeApply*. That records your private repo's address in this public project's tracked files, and your checkout would always show changes. The recommended layout is the other way round: ClaudeApply goes inside your repo.
 
 ## Docs
 
